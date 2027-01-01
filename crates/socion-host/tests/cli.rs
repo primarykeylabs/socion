@@ -67,3 +67,25 @@ fn invalid_arguments_fail_with_usage() {
         assert!(stderr.contains("Usage: "), "{stderr}");
     }
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn reports_stdout_write_failure_without_panicking() {
+    use std::fs::OpenOptions;
+
+    for args in [&[][..], &["--withdraw"][..], &["--help"][..]] {
+        let stdout = OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("open /dev/full");
+        let output = Command::new(env!("CARGO_BIN_EXE_socion-host"))
+            .args(args)
+            .stdout(stdout)
+            .output()
+            .expect("run socion-host with a failing stdout");
+
+        assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.starts_with("Could not "), "{args:?}: {stderr}");
+    }
+}

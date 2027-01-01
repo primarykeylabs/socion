@@ -1,4 +1,9 @@
-use std::{env, error::Error, process::ExitCode};
+use std::{
+    env,
+    error::Error,
+    io::{self, Write},
+    process::ExitCode,
+};
 
 use socion::World;
 
@@ -16,35 +21,42 @@ const RESPONSE_MINUTE: u64 = 17 * 60 + 53;
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1);
     let first = args.next();
+    let mut stdout = io::stdout().lock();
     let withdraw = match (first.as_deref(), args.next()) {
         (None, None) => false,
         (Some(arg), None) if arg == "--withdraw" => true,
         (Some(arg), None) if arg == "--help" || arg == "-h" => {
-            print!("{USAGE}");
-            return ExitCode::SUCCESS;
+            return match write!(stdout, "{USAGE}").and_then(|()| stdout.flush()) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    let _ = writeln!(io::stderr().lock(), "Could not write help. {error}");
+                    ExitCode::FAILURE
+                }
+            };
         }
         _ => {
-            eprint!("Invalid arguments.\n\n{USAGE}");
+            let _ = write!(io::stderr().lock(), "Invalid arguments.\n\n{USAGE}");
             return ExitCode::from(2);
         }
     };
 
-    match run_demo(withdraw) {
+    match run_demo(withdraw, &mut stdout) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Could not run the demo. {error}");
+            let _ = writeln!(io::stderr().lock(), "Could not run the demo. {error}");
             ExitCode::FAILURE
         }
     }
 }
 
-fn run_demo(withdraw: bool) -> Result<(), Box<dyn Error>> {
+fn run_demo(withdraw: bool, stdout: &mut impl Write) -> Result<(), Box<dyn Error>> {
     let mut world = World::demo();
-    println!(
+    writeln!(
+        stdout,
         "{} Deterministic demo with {} people and 2 scripted actors (Emma and Alex).",
         time(world.now()),
         world.population()
-    );
+    )?;
 
     if withdraw {
         world.advance_to(WITHDRAWAL_MINUTE)?;
@@ -55,7 +67,7 @@ fn run_demo(withdraw: bool) -> Result<(), Box<dyn Error>> {
     world.advance_to(RESPONSE_MINUTE)?;
 
     for record in world.history() {
-        println!("{} {}", time(record.minute), record.event);
+        writeln!(stdout, "{} {}", time(record.minute), record.event)?;
     }
 
     let outcome = if world.is_following() {
@@ -63,7 +75,12 @@ fn run_demo(withdraw: bool) -> Result<(), Box<dyn Error>> {
     } else {
         "Emma does not follow Alex"
     };
-    println!("{} {outcome} at the end of the demo.", time(world.now()));
+    writeln!(
+        stdout,
+        "{} {outcome} at the end of the demo.",
+        time(world.now())
+    )?;
+    stdout.flush()?;
     Ok(())
 }
 
