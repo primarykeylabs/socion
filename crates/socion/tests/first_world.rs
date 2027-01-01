@@ -126,3 +126,19 @@ fn rejects_backward_time_without_changing_state() {
     world.advance_to(ACCEPTANCE).unwrap();
     assert!(world.is_following());
 }
+
+#[test]
+fn resident_ids_remain_unique_and_resolve_after_midnight() {
+    let mut world = World::demo();
+    let residents = world.people().to_vec();
+    let ids: HashSet<_> = residents.iter().map(|person| person.id()).collect();
+    assert_eq!(ids.len(), 50);
+
+    world.advance_to(1_940).unwrap();
+    for resident in residents {
+        assert_eq!(world.person(resident.id()), Some(&resident));
+    }
+    let history = world.history().to_vec();
+    assert_eq!(world.person(socion::PersonId::new(51)), None);
+    assert_eq!(world.history(), history);
+}

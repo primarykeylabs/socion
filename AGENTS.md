@@ -3,6 +3,19 @@
 This is an independent Rust project. Work from this repository root. A fresh
 session can continue without access to any other project or prior conversation.
 
+## Required for every agent and subagent
+
+Read the [coding standards](docs/CODING_STANDARDS.md),
+[architecture rules](docs/ARCHITECTURE_RULES.md), [TDD loop](docs/TESTING.md)
+and [review checklist](docs/CODE_REVIEW.md) once at task start. Follow them
+throughout. Refresh changed rules after integration. Include these obligations
+and the assigned scope in every delegation. Verify branch, base and acceptance
+criteria before edits. Report red and green evidence, checks and limitations.
+The lead independently reviews the diff and runs the integrated checks.
+Never relax policy or bypass checks to finish a task. Use focused tests while
+editing and run `sh scripts/check.sh` at handoff. Leave coverage and dependency
+scans to parallel CI unless the change needs a local run.
+
 ## Start a session
 
 1. Read [status](docs/STATUS.md) for the working baseline and next acceptance

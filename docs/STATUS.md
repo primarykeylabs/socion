@@ -3,7 +3,7 @@
 **2027-01-01 · v0.1 in progress · Default branch `dev`**
 
 Implementation has started. The first runnable experiment is complete.
-Host pacing is complete. Next come stable person IDs. Read [decisions](DECISIONS.md) and
+Host pacing and resident IDs are complete. Read [decisions](DECISIONS.md) and
 the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
 
 ## Working baseline
@@ -27,18 +27,34 @@ the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
   The host catches up synchronously, so overload can delay controls.
 
 The initial pacing test failed with E0432/E0433 before the host library
-existed. All six world, five CLI and four pacing tests now pass, including
+existed. All seven world, five CLI and four pacing tests now pass, including
 both full traces across pause, withdrawal, backward samples and overflow.
 Formatting, strict Clippy and documentation checks passed. One Linux run
 of the finite example achieved 999.33× at a requested 1,000× (205 virtual
 minutes in 12.308 seconds). This small fixture cannot establish capacity
 under sustained load.
 
-## Next change · stable person IDs
+## Engineering checks and resident identity
 
-Test that all 50 residents have distinct typed IDs that resolve to the
-same residents after advancing through midnight. An unknown ID must fail
-without changing history. Preserve both Emma and Alex traces.
+All 50 demo residents have distinct typed IDs assigned from 1 in fixture
+order. Lookup returns None for unknown IDs. The resident_ids test first
+failed with E0433 and E0599, then passed across midnight. IDs are stable
+within this in-memory world. Reordering a new fixture can reassign them.
+
+The [standards](CODING_STANDARDS.md) apply to every agent. The original
+356-line engine exceeded 300 lines. Clippy found long formatting and action
+handlers. Person and event now have separate modules. A synthetic 301-line
+file failed the production check and passed the integration test limit.
+All 16 tests passed locally. Linux line coverage measured 100% for socion,
+92.78% for socion-host and 97.11% overall. Dependency checks passed.
+Use [focused tests](TESTING.md) while editing. The CI workflow separates
+verification, coverage and dependency checks.
+
+## Next change · directed relationships
+
+After acceptance, query Emma to Alex by ID and verify the reverse direction
+remains absent. Withdrawal must leave both directions absent. Reject unknown
+IDs without mutating the world. Keep the existing demo output.
 
 ## Following work
 

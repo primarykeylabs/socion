@@ -4,7 +4,9 @@ use std::time::Duration;
 
 fn start(minute: u64) -> World {
     let mut world = World::demo();
-    world.advance_to(minute).unwrap();
+    world
+        .advance_to(minute)
+        .expect("fixture starts at midnight");
     world
 }
 
