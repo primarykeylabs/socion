@@ -12,13 +12,18 @@ changes in state. The stages below describe intended capabilities.
 Start on a local machine with synthetic identities. The first experiment
 requires no external AI service, GPU, live account or production server.
 
-| Version | Scope |
-| --- | --- |
-| v0.1 | 50 virtual people, one persistent world, rule-based choices, memory, timed interactions and a live dashboard |
-| v0.2 | More detailed emotions, memories and relationships |
-| v0.3 | 1,000 agents and performance tests |
-| v0.4 | Introduce Anthora and learning from experience |
-| v1.0 | Target 10,000 agents and integrate fotove after isolated testing |
+| Version | Scope | Where to run it |
+| --- | --- | --- |
+| v0.1 | 50 virtual people, one persistent world, rule-based choices, memory, timed interactions and a live dashboard | Local simulation with synthetic data |
+| v0.2 | More detailed emotions, memories and relationships | Test the adapter against a fake service first, then a local fotove instance with synthetic accounts |
+| v0.3 | 1,000 agents and performance tests | Measure CPU, memory and response times locally with both applications running |
+| v0.4 | Introduce Anthora and learning from experience | Train locally and test inference with the isolated integration |
+| v1.0 | Target 10,000 agents and integrate fotove after isolated testing | Run continuously on the production server at real-time speed after approval |
+
+The [deployment decision (006)](DECISIONS.md)
+keeps production independent of the development PC. The population figures
+are test targets. Measurements will determine how many residents can run
+alongside fotove on the production server.
 
 Use Rust for the engine, PostgreSQL for state and history, React and
 TypeScript for the dashboard, WebSocket for live updates and Docker for

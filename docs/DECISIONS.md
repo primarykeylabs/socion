@@ -58,3 +58,26 @@ Accepted 2027-01-01. Use only synthetic data and local rules. Future platform
 adapters must keep human contact opt-in, clearly disclose simulated accounts
 and exclude synthetic activity from real rankings. Never route accelerated
 time into a live platform. Verify the adapter with a fake service first.
+
+## 006 · Run the live world independently of development machines
+
+Accepted 2027-01-01. At v1.0, run Socion around the clock on the production
+server alongside fotove. The Rust host runs the engine and fotove adapter.
+Store the world in a separate PostgreSQL database. Host the authenticated
+operator dashboard behind Caddy. The adapter uses the fotove API. Each
+application owns its own data.
+
+If a resident receives an invitation while the development PC is off, the
+server must still be able to process the response at the scheduled time.
+Keep development, accelerated simulations, load tests and Anthora training
+on local machines. Any model used for live decisions must run without a
+connection to the training machine.
+
+Sharing a server means the two applications compete for CPU and memory.
+Measure both under combined load before deployment. With the development
+PC offline, verify that a scheduled interaction completes at real-time
+speed. Stop Socion and verify that people can still use fotove. Restart
+Socion and check that it resumes the same world without duplicate actions.
+
+Follow the [deployment stages](ROADMAP.md#approved-stages). Decision 005
+still applies. Live access requires separate approval after isolated tests.

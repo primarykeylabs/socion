@@ -6,6 +6,10 @@ Implementation has started. The first runnable experiment is complete.
 Host pacing and resident IDs are complete. Read [decisions](DECISIONS.md) and
 the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
 
+The owner approved the [deployment plan](ROADMAP.md#approved-stages)
+on 2027-01-01. Local fotove tests start in v0.2. Continuous server operation
+is planned for v1.0. The adapter and deployment are still pending.
+
 ## Working baseline
 
 - [World](../crates/socion/src/lib.rs) starts at midnight with 50 distinct
