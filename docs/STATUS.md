@@ -3,7 +3,7 @@
 **2027-01-01 · v0.1 in progress · Default branch `dev`**
 
 Implementation has started. The first runnable experiment is complete.
-The next change is host clock pacing. Read [decisions](DECISIONS.md) and
+Host pacing is complete. Next come stable person IDs. Read [decisions](DECISIONS.md) and
 the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
 
 ## Working baseline
@@ -19,35 +19,30 @@ the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
   `--withdraw`. See [both outcomes](../README.md#quick-start). The test suites
   cover world state and exact command output. Run the [checks](../CONTRIBUTING.md#development-loop).
 - This is one scripted pair in memory. The other 48 people have no routines
-  yet. There is no continuous loop, wall-clock pacing, persistent store,
-  dashboard, platform access, model inference or training.
+  yet. There is no continuous control loop, persistent store, dashboard,
+  platform access, model inference or training.
+- [Host pacing](../README.md#paced-clock) supports pause and five rates.
+  At 100×, 123 seconds covers 14:28 to 17:53 and 348 seconds covers 22:40
+  to 08:20 next day. Integer half-nanoseconds carry across rate changes.
+  The host catches up synchronously, so overload can delay controls.
 
-Verified on Linux with Rust 1.101.0. All six world tests and five CLI tests
-passed, including a failing output device. Formatting, Clippy with warnings
-denied and API documentation checks passed. Both CLI runs matched the trace.
+The initial pacing test failed with E0432/E0433 before the host library
+existed. All six world, five CLI and four pacing tests now pass, including
+both full traces across pause, withdrawal, backward samples and overflow.
+Formatting, strict Clippy and documentation checks passed. One Linux run
+of the finite example achieved 999.33× at a requested 1,000× (205 virtual
+minutes in 12.308 seconds). This small fixture cannot establish capacity
+under sustained load.
 
-## Next change · a paced clock in the host
+## Next change · stable person IDs
 
-1. Write failing tests using supplied monotonic elapsed durations. Use integer
-   arithmetic with a carried remainder so repeated short advances have the
-   same effect as one long advance. Cover overflow and invalid input.
-2. Support pause, resume and 0.5×, 1×, 10×, 100× and 1,000×. Settle elapsed
-   time at the previous rate before changing it. On resume, anchor at the
-   latest sample. Ignore the interval spent paused.
-3. Drive `World::advance_to` with the resulting target. Keep the fast demo
-   as the default. At 100×, 123 elapsed seconds must move 14:28 to 17:53.
-   At the same speed, 348 seconds must cover 22:40 to 08:20 the next day.
-   Keep absolute minutes increasing across midnight.
-4. Compare the full trace and final relationship against the current demo,
-   including a pause before acceptance and a withdrawal during the pause
-   if controls allow changes while paused. Test rate changes between events.
-   Preserve deadlines and ordering. Never sleep in these tests.
-5. Document the interface, measure requested versus achieved speed and
-   record how the host handles overload before enabling continuous control.
+Test that all 50 residents have distinct typed IDs that resolve to the
+same residents after advancing through midnight. An unknown ID must fail
+without changing history. Preserve both Emma and Alex traces.
 
 ## Following work
 
-Introduce stable person IDs, directed relationships, visibility checks and
+Introduce directed relationships, visibility checks and
 per-person schedules. Add explicit choices to accept, delay, decline or
 ignore a request. Record the observation, alternatives, reason and outcome
 for each decision. Use that record in a future decision inspector.
