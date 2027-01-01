@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/socion", "crates/socion-host"]
+default-members = ["crates/socion-host"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-dev"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

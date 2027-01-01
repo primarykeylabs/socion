@@ -1,0 +1,9 @@
+[package]
+name = "socion"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Embeddable social simulation engine"
+
+[lints]
+workspace = true

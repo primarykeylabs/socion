@@ -1,0 +1,12 @@
+[package]
+name = "socion-host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Local host and command line for Socion"
+
+[dependencies]
+socion = { path = "../socion" }
+
+[lints]
+workspace = true

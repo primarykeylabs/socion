@@ -1,0 +1,12 @@
+/target/
+**/target/
+.worktrees/
+.local/
+*.log
+*.profraw
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.DS_Store
