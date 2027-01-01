@@ -3,7 +3,7 @@
 **2027-01-01 · v0.1 in progress · Default branch `dev`**
 
 Implementation has started. The first runnable experiment is complete.
-The next change is host clock pacing. Read [decisions](DECISIONS.md) and
+Host pacing and resident IDs are complete. Read [decisions](DECISIONS.md) and
 the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
 
 ## Working baseline
@@ -19,35 +19,46 @@ the [virtual time examples](ROADMAP.md#virtual-time-and-responses) first.
   `--withdraw`. See [both outcomes](../README.md#quick-start). The test suites
   cover world state and exact command output. Run the [checks](../CONTRIBUTING.md#development-loop).
 - This is one scripted pair in memory. The other 48 people have no routines
-  yet. There is no continuous loop, wall-clock pacing, persistent store,
-  dashboard, platform access, model inference or training.
+  yet. There is no continuous control loop, persistent store, dashboard,
+  platform access, model inference or training.
+- [Host pacing](../README.md#paced-clock) supports pause and five rates.
+  At 100×, 123 seconds covers 14:28 to 17:53 and 348 seconds covers 22:40
+  to 08:20 next day. Integer half-nanoseconds carry across rate changes.
+  The host catches up synchronously, so overload can delay controls.
 
-Verified on Linux with Rust 1.101.0. All six world tests and five CLI tests
-passed, including a failing output device. Formatting, Clippy with warnings
-denied and API documentation checks passed. Both CLI runs matched the trace.
+The initial pacing test failed with E0432/E0433 before the host library
+existed. All seven world, five CLI and four pacing tests now pass, including
+both full traces across pause, withdrawal, backward samples and overflow.
+Formatting, strict Clippy and documentation checks passed. One Linux run
+of the finite example achieved 999.33× at a requested 1,000× (205 virtual
+minutes in 12.308 seconds). This small fixture cannot establish capacity
+under sustained load.
 
-## Next change · a paced clock in the host
+## Engineering checks and resident identity
 
-1. Write failing tests using supplied monotonic elapsed durations. Use integer
-   arithmetic with a carried remainder so repeated short advances have the
-   same effect as one long advance. Cover overflow and invalid input.
-2. Support pause, resume and 0.5×, 1×, 10×, 100× and 1,000×. Settle elapsed
-   time at the previous rate before changing it. On resume, anchor at the
-   latest sample. Ignore the interval spent paused.
-3. Drive `World::advance_to` with the resulting target. Keep the fast demo
-   as the default. At 100×, 123 elapsed seconds must move 14:28 to 17:53.
-   At the same speed, 348 seconds must cover 22:40 to 08:20 the next day.
-   Keep absolute minutes increasing across midnight.
-4. Compare the full trace and final relationship against the current demo,
-   including a pause before acceptance and a withdrawal during the pause
-   if controls allow changes while paused. Test rate changes between events.
-   Preserve deadlines and ordering. Never sleep in these tests.
-5. Document the interface, measure requested versus achieved speed and
-   record how the host handles overload before enabling continuous control.
+All 50 demo residents have distinct typed IDs assigned from 1 in fixture
+order. Lookup returns None for unknown IDs. The resident_ids test first
+failed with E0433 and E0599, then passed across midnight. IDs are stable
+within this in-memory world. Reordering a new fixture can reassign them.
+
+The [standards](CODING_STANDARDS.md) apply to every agent. The original
+356-line engine exceeded 300 lines. Clippy found long formatting and action
+handlers. Person and event now have separate modules. A synthetic 301-line
+file failed the production check and passed the integration test limit.
+All 16 tests passed locally. Linux line coverage measured 100% for socion,
+92.78% for socion-host and 97.11% overall. Dependency checks passed.
+Use [focused tests](TESTING.md) while editing. The CI workflow separates
+verification, coverage and dependency checks.
+
+## Next change · directed relationships
+
+After acceptance, query Emma to Alex by ID and verify the reverse direction
+remains absent. Withdrawal must leave both directions absent. Reject unknown
+IDs without mutating the world. Keep the existing demo output.
 
 ## Following work
 
-Introduce stable person IDs, directed relationships, visibility checks and
+Introduce directed relationships, visibility checks and
 per-person schedules. Add explicit choices to accept, delay, decline or
 ignore a request. Record the observation, alternatives, reason and outcome
 for each decision. Use that record in a future decision inspector.

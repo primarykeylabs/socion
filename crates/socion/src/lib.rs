@@ -4,140 +4,12 @@ use std::collections::VecDeque;
 use std::error::Error;
 use std::fmt;
 
-const DEMO_NAMES: [&str; 50] = [
-    "Emma", "Alex", "Sofia", "Amina", "Arman", "Avery", "Ayden", "Bianca", "Carmen", "Daria",
-    "Diego", "Elias", "Eva", "Farah", "Gabriel", "Hana", "Hugo", "Imani", "Ines", "Ira", "Isaac",
-    "Jade", "Jasper", "Jin", "Jonas", "Kian", "Lara", "Leo", "Lina", "Maya", "Mika", "Mina",
-    "Nadia", "Nico", "Noah", "Nora", "Omar", "Pavel", "Rafi", "Rey", "Rina", "Rosa", "Samir",
-    "Sara", "Tariq", "Tessa", "Theo", "Yara", "Yuki", "Zara",
-];
+mod event;
+mod person;
 
-/// A distinct resident of the demo world.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Person(&'static str);
-
-impl Person {
-    pub fn name(&self) -> &'static str {
-        self.0
-    }
-}
-
-impl fmt::Display for Person {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.name())
-    }
-}
-
-/// An action that occurred in the world.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Event {
-    PhotoSeen {
-        viewer: Person,
-        photographer: Person,
-    },
-    ProfileOpened {
-        viewer: Person,
-        owner: Person,
-    },
-    PhotosBrowsed {
-        viewer: Person,
-        photographer: Person,
-    },
-    FollowRequested {
-        requester: Person,
-        recipient: Person,
-    },
-    PlatformReturned {
-        person: Person,
-    },
-    RequestNoticed {
-        requester: Person,
-        recipient: Person,
-    },
-    ProfileReviewed {
-        viewer: Person,
-        owner: Person,
-    },
-    FollowAccepted {
-        requester: Person,
-        recipient: Person,
-    },
-    FollowWithdrawn {
-        requester: Person,
-        recipient: Person,
-    },
-}
-
-impl fmt::Display for Event {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match *self {
-            Self::PhotoSeen {
-                viewer,
-                photographer,
-            } => {
-                write!(formatter, "{viewer} sees a photo by {photographer}.")
-            }
-            Self::ProfileOpened { viewer, owner } => {
-                write!(formatter, "{viewer} opens {owner}'s profile.")
-            }
-            Self::PhotosBrowsed {
-                viewer,
-                photographer,
-            } => {
-                write!(
-                    formatter,
-                    "{viewer} looks at more photos by {photographer}."
-                )
-            }
-            Self::FollowRequested {
-                requester,
-                recipient,
-            } => {
-                write!(formatter, "{requester} sends {recipient} a follow request.")
-            }
-            Self::PlatformReturned { person } => {
-                write!(formatter, "{person} returns to the platform.")
-            }
-            Self::RequestNoticed {
-                requester,
-                recipient,
-            } => {
-                write!(
-                    formatter,
-                    "{recipient} notices {requester}'s follow request."
-                )
-            }
-            Self::ProfileReviewed { viewer, owner } => {
-                write!(formatter, "{viewer} looks at {owner}'s profile.")
-            }
-            Self::FollowAccepted {
-                requester,
-                recipient,
-            } => {
-                write!(
-                    formatter,
-                    "{recipient} accepts {requester}'s follow request."
-                )
-            }
-            Self::FollowWithdrawn {
-                requester,
-                recipient,
-            } => {
-                write!(
-                    formatter,
-                    "{requester} withdraws her follow request to {recipient}."
-                )
-            }
-        }
-    }
-}
-
-/// A history entry timestamped in virtual minutes from midnight.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Record {
-    pub minute: u64,
-    pub event: Event,
-}
+pub use event::{Event, Record};
+use person::DEMO_NAMES;
+pub use person::{Person, PersonId};
 
 /// The requested time is earlier than the world's current minute.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -197,7 +69,7 @@ impl World {
     /// Start the fifty residents as strangers at midnight.
     pub fn demo() -> Self {
         let mut world = Self {
-            people: DEMO_NAMES.map(Person),
+            people: person::residents(),
             now: 0,
             scheduled: VecDeque::new(),
             history: Vec::new(),
@@ -207,24 +79,15 @@ impl World {
         let [emma, alex, ..] = world.people;
         world.schedule(
             14 * 60 + 20,
-            Action::Observe(Event::PhotoSeen {
-                viewer: emma,
-                photographer: alex,
-            }),
+            Action::Observe(Event::PhotoSeen { viewer: emma, photographer: alex }),
         );
         world.schedule(
             14 * 60 + 22,
-            Action::Observe(Event::ProfileOpened {
-                viewer: emma,
-                owner: alex,
-            }),
+            Action::Observe(Event::ProfileOpened { viewer: emma, owner: alex }),
         );
         world.schedule(
             14 * 60 + 25,
-            Action::Observe(Event::PhotosBrowsed {
-                viewer: emma,
-                photographer: alex,
-            }),
+            Action::Observe(Event::PhotosBrowsed { viewer: emma, photographer: alex }),
         );
         world.schedule(14 * 60 + 28, Action::SendRequest);
         world.schedule(17 * 60 + 45, Action::ReturnToPlatform);
@@ -233,6 +96,11 @@ impl World {
 
     pub fn people(&self) -> &[Person] {
         &self.people
+    }
+
+    /// Look up a resident without exposing mutable population state.
+    pub fn person(&self, id: PersonId) -> Option<&Person> {
+        self.people.iter().find(|person| person.id() == id)
     }
 
     pub fn population(&self) -> usize {
@@ -259,17 +127,10 @@ impl World {
     /// than the current time.
     pub fn advance_to(&mut self, minute: u64) -> Result<(), BackwardTime> {
         if minute < self.now {
-            return Err(BackwardTime {
-                current: self.now,
-                requested: minute,
-            });
+            return Err(BackwardTime { current: self.now, requested: minute });
         }
 
-        while let Some(&(due, action)) = self.scheduled.front() {
-            if due > minute {
-                break;
-            }
-            self.scheduled.pop_front();
+        while let Some((due, action)) = self.scheduled.pop_front_if(|(due, _)| *due <= minute) {
             self.now = due;
             self.execute(action);
         }
@@ -284,10 +145,7 @@ impl World {
         };
         self.follow = FollowState::Strangers;
         let [emma, alex, ..] = self.people;
-        self.record(Event::FollowWithdrawn {
-            requester: emma,
-            recipient: alex,
-        });
+        self.record(Event::FollowWithdrawn { requester: emma, recipient: alex });
         true
     }
 
@@ -297,13 +155,16 @@ impl World {
     }
 
     fn record(&mut self, event: Event) {
-        self.history.push(Record {
-            minute: self.now,
-            event,
-        });
+        self.history.push(Record { minute: self.now, event });
     }
 
     fn execute(&mut self, action: Action) {
+        if let Some(event) = self.apply(action) {
+            self.record(event);
+        }
+    }
+
+    fn apply(&mut self, action: Action) -> Option<Event> {
         let [emma, alex, ..] = self.people;
         let event = match action {
             Action::Observe(event) => event,
@@ -311,46 +172,41 @@ impl World {
                 let request = RequestId(self.next_request_id);
                 self.next_request_id += 1;
                 self.follow = FollowState::Pending(request);
-                Event::FollowRequested {
-                    requester: emma,
-                    recipient: alex,
-                }
+                Event::FollowRequested { requester: emma, recipient: alex }
             }
             Action::ReturnToPlatform => {
-                if let FollowState::Pending(request) = self.follow {
-                    self.schedule(self.now + 3, Action::Respond(request, ResponseStep::Notice));
-                }
+                self.schedule_notice();
                 Event::PlatformReturned { person: alex }
             }
-            Action::Respond(request, step) => {
-                if self.follow != FollowState::Pending(request) {
-                    return;
-                }
-                match step {
-                    ResponseStep::Notice => {
-                        self.schedule(self.now + 2, Action::Respond(request, ResponseStep::Review));
-                        Event::RequestNoticed {
-                            requester: emma,
-                            recipient: alex,
-                        }
-                    }
-                    ResponseStep::Review => {
-                        self.schedule(self.now + 3, Action::Respond(request, ResponseStep::Accept));
-                        Event::ProfileReviewed {
-                            viewer: alex,
-                            owner: emma,
-                        }
-                    }
-                    ResponseStep::Accept => {
-                        self.follow = FollowState::Following;
-                        Event::FollowAccepted {
-                            requester: emma,
-                            recipient: alex,
-                        }
-                    }
-                }
-            }
+            Action::Respond(request, step) => self.respond(request, step)?,
         };
-        self.record(event);
+        Some(event)
+    }
+
+    fn schedule_notice(&mut self) {
+        if let FollowState::Pending(request) = self.follow {
+            self.schedule(self.now + 3, Action::Respond(request, ResponseStep::Notice));
+        }
+    }
+
+    fn respond(&mut self, request: RequestId, step: ResponseStep) -> Option<Event> {
+        let [emma, alex, ..] = self.people;
+        if self.follow != FollowState::Pending(request) {
+            return None;
+        }
+        Some(match step {
+            ResponseStep::Notice => {
+                self.schedule(self.now + 2, Action::Respond(request, ResponseStep::Review));
+                Event::RequestNoticed { requester: emma, recipient: alex }
+            }
+            ResponseStep::Review => {
+                self.schedule(self.now + 3, Action::Respond(request, ResponseStep::Accept));
+                Event::ProfileReviewed { viewer: alex, owner: emma }
+            }
+            ResponseStep::Accept => {
+                self.follow = FollowState::Following;
+                Event::FollowAccepted { requester: emma, recipient: alex }
+            }
+        })
     }
 }

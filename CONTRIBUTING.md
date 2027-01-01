@@ -15,11 +15,12 @@ their last two minutes is a useful test of any change to the scheduler.
 5. Open a pull request against `dev`. Describe the behavior, the evidence
    and any effect on ordering, recovery, compatibility or data retention.
 
+Follow the [coding standards](docs/CODING_STANDARDS.md),
+[architecture rules](docs/ARCHITECTURE_RULES.md), [test loop](docs/TESTING.md)
+and [review checklist](docs/CODE_REVIEW.md). Use the same command as CI.
+
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --locked --no-deps
+sh scripts/check.sh
 ```
 
 For a shorter loop, use `cargo test -p socion --test first_world` or

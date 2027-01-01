@@ -68,14 +68,30 @@ The [engine tests](crates/socion/tests/first_world.rs) check that advancing in
 small steps produces the same history as one jump. They also cover a reversed
 clock and withdrawals before and after Alex sees the request.
 
+## Paced clock
+
+Run `cargo run --locked -p socion-host --example pace` to start at 14:28
+and sample a monotonic clock until Alex responds. At 1,000× this takes about
+12.3 seconds. The example reports processed virtual seconds divided by real
+elapsed seconds. A late sample can take the world past the response minute.
+
+Attach [PacedWorld](crates/socion-host/src/lib.rs) to a world and pass
+cumulative durations from one zero point to `advance` or `set_rate`.
+Rates are Paused, Half, Normal, Ten, Hundred and Thousand. Each change first
+settles the old rate, retaining fractions of a minute. Resume discards the
+paused interval. A withdrawal uses the last processed minute.
+
+The host processes all due events in order on each call. Slow processing
+can delay the next sample and lower achieved speed. There is no catch-up
+limit. Backward samples and overflow leave the clock and world unchanged.
+
 ## Project status
 
 **Early prototype.** The world holds 50 synthetic people. Two follow a script
 and 48 are idle. State lives in memory. The demo runs locally without accounts,
 a database, a GPU or an AI service.
 
-The next experiment will vary the speed of observation while preserving the
-same sequence of decisions. The wider goal is a persistent society where people
+The wider goal is a persistent society where people
 have individual schedules, memories and relationships.
 
 | Read next | What it covers |
